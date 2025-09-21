@@ -1,0 +1,13 @@
+DROP TABLE IF EXISTS reveal_audit;
+DROP TABLE IF EXISTS credential_versions;
+DROP INDEX IF EXISTS idx_app_tokens_name_lower;
+DROP TABLE IF EXISTS app_tokens;
+DROP INDEX IF EXISTS idx_audit_logs_actor;
+DROP INDEX IF EXISTS idx_audit_logs_target;
+DROP TABLE IF EXISTS audit_logs;
+DROP INDEX IF EXISTS idx_credentials_expires_at;
+DROP INDEX IF EXISTS idx_credentials_key_name;
+DROP INDEX IF EXISTS idx_credentials_provider_env;
+DROP TABLE IF EXISTS credentials;
+DROP INDEX IF EXISTS idx_providers_name_lower;
+DROP TABLE IF EXISTS providers;

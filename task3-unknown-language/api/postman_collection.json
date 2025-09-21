@@ -1,0 +1,320 @@
+{
+  "info": {
+    "name": "API Keys Vault",
+    "description": "Comprehensive Postman collection for API Keys Vault testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": {
+      "major": 1,
+      "minor": 0,
+      "patch": 0
+    }
+  },
+  "item": [
+    {
+      "name": "Operations",
+      "item": [
+        {
+          "name": "Healthz",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/healthz",
+              "host": ["{{baseUrl}}"],
+              "path": ["healthz"]
+            }
+          }
+        },
+        {
+          "name": "Readyz",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/readyz",
+              "host": ["{{baseUrl}}"],
+              "path": ["readyz"]
+            }
+          }
+        },
+        {
+          "name": "Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics",
+              "host": ["{{baseUrl}}"],
+              "path": ["metrics"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Providers",
+      "item": [
+        {
+          "name": "Create Provider",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-Actor", "value": "alice"},
+              {"key": "X-Roles", "value": "admin"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"GitHub\",\n  \"description\": \"Source control provider\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/providers",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "providers"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/providers?limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "providers"],
+              "query": [
+                {"key": "limit", "value": "50"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Provider",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/providers/{{providerId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "providers", "{{providerId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Credentials",
+      "item": [
+        {
+          "name": "Create Credential",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-Actor", "value": "alice"},
+              {"key": "X-Roles", "value": "admin"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider_id\": \"{{providerId}}\",\n  \"env\": \"prod\",\n  \"key_name\": \"GITHUB_TOKEN\",\n  \"value\": \"example-secret\",\n  \"tags\": [\"deployment\"],\n  \"rotation_hint\": \"Rotate every 90 days\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/credentials",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "credentials"]
+            }
+          }
+        },
+        {
+          "name": "List Credentials",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/credentials?provider_id={{providerId}}&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "credentials"],
+              "query": [
+                {"key": "provider_id", "value": "{{providerId}}"},
+                {"key": "limit", "value": "50"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Credential",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/credentials/{{credentialId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "credentials", "{{credentialId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Credential",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-Actor", "value": "alice"},
+              {"key": "X-Roles", "value": "admin"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mask_hint\": \"abcd******wxyz\",\n  \"rotation_hint\": \"Rotate monthly\",\n  \"tags\": [\"deployment\", \"ci\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/credentials/{{credentialId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "credentials", "{{credentialId}}"]
+            }
+          }
+        },
+        {
+          "name": "Rotate Credential",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-Actor", "value": "alice"},
+              {"key": "X-Roles", "value": "admin"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"new-secret-value\",\n  \"rotation_hint\": \"Rolled after incident\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/credentials/{{credentialId}}:rotate",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "credentials", "{{credentialId}}:rotate"]
+            }
+          }
+        },
+        {
+          "name": "Revoke Credential",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-Actor", "value": "alice"},
+              {"key": "X-Roles", "value": "admin"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/credentials/{{credentialId}}:revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "credentials", "{{credentialId}}:revoke"]
+            }
+          }
+        },
+        {
+          "name": "Reveal Credential",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-Actor", "value": "deploy-bot"},
+              {"key": "X-Roles", "value": "automation"},
+              {"key": "X-Scopes", "value": "read:credentials"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Deploying release\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/credentials/{{credentialId}}:reveal",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "credentials", "{{credentialId}}:reveal"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "App Tokens",
+      "item": [
+        {
+          "name": "Create App Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "X-Actor", "value": "alice"},
+              {"key": "X-Roles", "value": "admin"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ci-bot\",\n  \"scopes\": [\"read:credentials\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/app-tokens",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "app-tokens"]
+            }
+          }
+        },
+        {
+          "name": "List App Tokens",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/app-tokens?include_revoked=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "app-tokens"],
+              "query": [
+                {"key": "include_revoked", "value": "true"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Revoke App Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "X-Actor", "value": "alice"},
+              {"key": "X-Roles", "value": "admin"}
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/app-tokens/{{appTokenId}}:revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "app-tokens", "{{appTokenId}}:revoke"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit",
+      "item": [
+        {
+          "name": "List Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/audit?target_type=credential&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "audit"],
+              "query": [
+                {"key": "target_type", "value": "credential"},
+                {"key": "limit", "value": "50"}
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "event": [],
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8080", "type": "string"},
+    {"key": "providerId", "value": "00000000-0000-0000-0000-000000000000", "type": "string"},
+    {"key": "credentialId", "value": "00000000-0000-0000-0000-000000000000", "type": "string"},
+    {"key": "appTokenId", "value": "00000000-0000-0000-0000-000000000000", "type": "string"}
+  ]
+}

@@ -1,0 +1,54 @@
+### Create provider
+POST http://localhost:8080/v1/providers
+Content-Type: application/json
+X-Actor: alice
+X-Roles: admin
+
+{
+  "name": "GitHub",
+  "description": "Source control"
+}
+
+### Create credential
+POST http://localhost:8080/v1/credentials
+Content-Type: application/json
+X-Actor: alice
+X-Roles: admin
+
+{
+  "provider_id": "<provider-id>",
+  "env": "prod",
+  "key_name": "GITHUB_TOKEN",
+  "value": "example-secret-value",
+  "tags": ["deployment"],
+  "rotation_hint": "Rotate every 90 days"
+}
+
+### Reveal credential
+POST http://localhost:8080/v1/credentials/<credential-id>:reveal
+Content-Type: application/json
+X-Actor: alice
+X-Roles: admin
+
+{
+  "reason": "deploy"
+}
+
+### List credentials
+GET http://localhost:8080/v1/credentials?provider_id=<provider-id>
+X-Actor: alice
+X-Roles: member
+
+### Issue app token
+POST http://localhost:8080/v1/app-tokens
+Content-Type: application/json
+X-Actor: alice
+X-Roles: admin
+
+{
+  "name": "ci-bot",
+  "scopes": ["read:credentials"]
+}
+
+### Metrics
+GET http://localhost:8080/metrics

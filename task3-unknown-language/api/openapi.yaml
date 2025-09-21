@@ -1,0 +1,794 @@
+openapi: 3.0.3
+info:
+  title: API Keys Vault
+  description: |
+    API Keys Vault is a self-hosted service for managing providers, credentials, and automation tokens.
+    
+    Authentication is simulated through contextual headers:
+      * `X-Actor` — identity of the actor (defaults to `anonymous`).
+      * `X-Roles` — comma-separated roles (`admin`, `member`, `automation`).
+      * `X-Scopes` — comma-separated scopes (e.g. `read:credentials`).
+    
+    In production these headers should be sourced from a trusted upstream (gateway or auth proxy).
+  version: 1.0.0
+  contact:
+    name: API Keys Vault Team
+    email: support@example.com
+servers:
+  - url: http://localhost:8080
+    description: Local development
+  - url: https://vault.example.com
+    description: Production (example)
+security:
+  - ActorContext: []
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      operationId: getHealthz
+      tags: [Operations]
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+  /readyz:
+    get:
+      summary: Readiness probe
+      operationId: getReadyz
+      tags: [Operations]
+      responses:
+        '200':
+          description: Dependencies (database, migrations) are ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service is not ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      operationId: getMetrics
+      tags: [Operations]
+      responses:
+        '200':
+          description: Plain text Prometheus metrics
+          content:
+            text/plain:
+              schema:
+                type: string
+        '404':
+          description: Metrics are disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/providers:
+    post:
+      summary: Create provider
+      operationId: createProvider
+      tags: [Providers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProviderRequest'
+      responses:
+        '201':
+          description: Provider created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      summary: List providers
+      operationId: listProviders
+      tags: [Providers]
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Provider list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderList'
+  /v1/providers/{id}:
+    get:
+      summary: Get provider by ID
+      operationId: getProvider
+      tags: [Providers]
+      parameters:
+        - $ref: '#/components/parameters/ProviderId'
+      responses:
+        '200':
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provider'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/credentials:
+    post:
+      summary: Create credential
+      operationId: createCredential
+      tags: [Credentials]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCredentialRequest'
+      responses:
+        '201':
+          description: Credential created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    get:
+      summary: List credentials
+      operationId: listCredentials
+      tags: [Credentials]
+      parameters:
+        - $ref: '#/components/parameters/ProviderIdQuery'
+        - $ref: '#/components/parameters/Env'
+        - $ref: '#/components/parameters/Tag'
+        - $ref: '#/components/parameters/ExpiringInDays'
+        - $ref: '#/components/parameters/IncludeRevoked'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Credential list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredentialList'
+  /v1/credentials/{id}:
+    get:
+      summary: Get credential metadata
+      operationId: getCredential
+      tags: [Credentials]
+      parameters:
+        - $ref: '#/components/parameters/CredentialId'
+      responses:
+        '200':
+          description: Credential
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Update credential metadata
+      operationId: updateCredential
+      tags: [Credentials]
+      parameters:
+        - $ref: '#/components/parameters/CredentialId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCredentialRequest'
+      responses:
+        '200':
+          description: Updated credential
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/credentials/{id}:rotate:
+    post:
+      summary: Rotate credential secret
+      operationId: rotateCredential
+      tags: [Credentials]
+      parameters:
+        - $ref: '#/components/parameters/CredentialId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RotateCredentialRequest'
+      responses:
+        '200':
+          description: Credential with new version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/credentials/{id}:revoke:
+    post:
+      summary: Revoke credential
+      operationId: revokeCredential
+      tags: [Credentials]
+      parameters:
+        - $ref: '#/components/parameters/CredentialId'
+      responses:
+        '200':
+          description: Revoked credential metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Credential'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/credentials/{id}:reveal:
+    post:
+      summary: Reveal credential secret
+      operationId: revealCredential
+      tags: [Credentials]
+      parameters:
+        - $ref: '#/components/parameters/CredentialId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevealCredentialRequest'
+      responses:
+        '200':
+          description: Revealed secret
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevealCredentialResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/app-tokens:
+    post:
+      summary: Issue automation token
+      operationId: createAppToken
+      tags: [App Tokens]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAppTokenRequest'
+      responses:
+        '201':
+          description: Token issued and plaintext returned once
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateAppTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      summary: List automation tokens
+      operationId: listAppTokens
+      tags: [App Tokens]
+      parameters:
+        - $ref: '#/components/parameters/IncludeRevoked'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppTokenList'
+  /v1/app-tokens/{id}:revoke:
+    post:
+      summary: Revoke automation token
+      operationId: revokeAppToken
+      tags: [App Tokens]
+      parameters:
+        - $ref: '#/components/parameters/AppTokenId'
+      responses:
+        '200':
+          description: Revoked token metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppToken'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/audit:
+    get:
+      summary: List audit log entries
+      operationId: listAuditLogs
+      tags: [Audit]
+      parameters:
+        - $ref: '#/components/parameters/Actor'
+        - $ref: '#/components/parameters/Action'
+        - $ref: '#/components/parameters/TargetType'
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Audit log entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogList'
+components:
+  securitySchemes:
+    ActorContext:
+      type: apiKey
+      in: header
+      name: X-Actor
+      description: |
+        Context headers (X-Actor, X-Roles, X-Scopes) simulate caller identity.
+  parameters:
+    ProviderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Provider identifier
+    ProviderIdQuery:
+      name: provider_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      description: Filter by provider ID
+    CredentialId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Credential identifier
+    AppTokenId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: App token identifier
+    Search:
+      name: search
+      in: query
+      schema:
+        type: string
+      description: Case-insensitive name search
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 200
+        default: 50
+      description: Page size
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+      description: Page offset
+    Env:
+      name: env
+      in: query
+      schema:
+        $ref: '#/components/schemas/Environment'
+      description: Filter by environment
+    Tag:
+      name: tag
+      in: query
+      schema:
+        type: string
+      description: Filter by tag (case-insensitive)
+    ExpiringInDays:
+      name: expiring_in_days
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+      description: Return credentials expiring in N days or less
+    IncludeRevoked:
+      name: include_revoked
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: Include revoked entities
+    Actor:
+      name: actor
+      in: query
+      schema:
+        type: string
+      description: Filter audit entries by actor
+    Action:
+      name: action
+      in: query
+      schema:
+        type: string
+      description: Filter audit entries by action name (e.g. `credential.create`)
+    TargetType:
+      name: target_type
+      in: query
+      schema:
+        type: string
+      description: Filter audit entries by target type (`provider`, `credential`, `app_token`)
+    TargetId:
+      name: target_id
+      in: query
+      schema:
+        type: string
+      description: Filter audit entries by target identifier
+    From:
+      name: from
+      in: query
+      schema:
+        type: string
+        format: date-time
+      description: Include entries created at or after this timestamp
+    To:
+      name: to
+      in: query
+      schema:
+        type: string
+        format: date-time
+      description: Include entries created at or before this timestamp
+  responses:
+    BadRequest:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            validationError:
+              summary: Invalid payload
+              value:
+                error:
+                  code: INVALID
+                  message: env must be one of [dev, staging, prod]
+                request_id: 551c60d8-6d8c-46fb-8549-4b4d0243c5c3
+    Conflict:
+      description: Resource conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            conflict:
+              summary: Duplicate name
+              value:
+                error:
+                  code: CONFLICT
+                  message: provider name already exists
+                request_id: 5d6d98f4-8ac5-4c0a-bf83-57d3f7d2fb5a
+    Forbidden:
+      description: Operation not permitted
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            forbidden:
+              summary: Missing scope
+              value:
+                error:
+                  code: FORBIDDEN
+                  message: insufficient permissions to reveal secret
+                request_id: 715e45cd-77bd-4f83-9f46-0fe5b702c41d
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            notFound:
+              summary: Credential missing
+              value:
+                error:
+                  code: NOT_FOUND
+                  message: credential not found
+                request_id: 7a7f281c-7488-4f14-aa60-2c370f28e6d1
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      example:
+        status: ok
+    Provider:
+      type: object
+      required: [id, name, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    ProviderList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Provider'
+    CreateProviderRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: '^[A-Za-z0-9 _-]{2,64}$'
+        description:
+          type: string
+          maxLength: 512
+          nullable: true
+    Environment:
+      type: string
+      enum: [dev, staging, prod]
+    Credential:
+      type: object
+      required: [id, provider_id, env, key_name, mask_hint, tags, created_at, updated_at, version, is_revoked, expiring_soon]
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider_id:
+          type: string
+          format: uuid
+        env:
+          $ref: '#/components/schemas/Environment'
+        key_name:
+          type: string
+        mask_hint:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        rotated_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_revoked:
+          type: boolean
+        rotation_hint:
+          type: string
+          nullable: true
+        version:
+          type: integer
+        expiring_soon:
+          type: boolean
+    CredentialList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Credential'
+    CreateCredentialRequest:
+      type: object
+      required: [provider_id, env, key_name, value]
+      properties:
+        provider_id:
+          type: string
+          format: uuid
+        env:
+          $ref: '#/components/schemas/Environment'
+        key_name:
+          type: string
+          pattern: '^[A-Z0-9_]{3,64}$'
+        value:
+          type: string
+          minLength: 8
+        tags:
+          type: array
+          items:
+            type: string
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        rotation_hint:
+          type: string
+          maxLength: 256
+          nullable: true
+    UpdateCredentialRequest:
+      type: object
+      properties:
+        mask_hint:
+          type: string
+          maxLength: 256
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        rotation_hint:
+          type: string
+          maxLength: 256
+          nullable: true
+    RotateCredentialRequest:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+          minLength: 8
+        rotation_hint:
+          type: string
+          maxLength: 256
+          nullable: true
+    RevealCredentialRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 256
+          nullable: true
+    RevealCredentialResponse:
+      type: object
+      required: [credential, value]
+      properties:
+        credential:
+          $ref: '#/components/schemas/Credential'
+        value:
+          type: string
+    AppToken:
+      type: object
+      required: [id, name, scopes, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        created_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+    AppTokenList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppToken'
+    CreateAppTokenRequest:
+      type: object
+      required: [name, scopes]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 64
+        scopes:
+          type: array
+          items:
+            type: string
+          minItems: 1
+    CreateAppTokenResponse:
+      type: object
+      required: [token, plaintext]
+      properties:
+        token:
+          $ref: '#/components/schemas/AppToken'
+        plaintext:
+          type: string
+          description: Returned only on creation
+    AuditLog:
+      type: object
+      required: [id, actor, action, target_type, target_id, metadata, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        actor:
+          type: string
+        action:
+          type: string
+        target_type:
+          type: string
+        target_id:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    AuditLogList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+    ErrorWrapper:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
+          additionalProperties: true
+    ErrorResponse:
+      type: object
+      required: [error, request_id]
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorWrapper'
+        request_id:
+          type: string
+          format: uuid
