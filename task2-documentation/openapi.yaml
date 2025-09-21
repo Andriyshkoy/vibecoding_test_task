@@ -1,0 +1,305 @@
+openapi: 3.0.3
+info:
+  title: Query LLM Normalizer API
+  version: 0.1.0
+  description: |
+    OpenAPI specification covering the currently implemented FastAPI endpoints.
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+paths:
+  /api/health:
+    get:
+      tags: [health]
+      summary: Health check
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/health/db:
+    get:
+      tags: [health]
+      summary: Database connectivity check
+      operationId: getHealthDb
+      responses:
+        "200":
+          description: Database query succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthDbResponse'
+        "500":
+          description: Database connection failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/search-stages:
+    post:
+      tags: [search-stages]
+      summary: Create search stage
+      operationId: createSearchStage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchStageCreate'
+      responses:
+        "201":
+          description: Search stage created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchStageRead'
+        "409":
+          description: Duplicate slug
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /api/llm-stages:
+    post:
+      tags: [llm-stages]
+      summary: Create LLM stage
+      operationId: createLlmStage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LlmStageCreate'
+      responses:
+        "201":
+          description: LLM stage created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LlmStageRead'
+        "409":
+          description: Duplicate slug
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+  /api/tasks:
+    post:
+      tags: [tasks]
+      summary: Create spellcheck task
+      operationId: createTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpellcheckTaskCreate'
+      responses:
+        "201":
+          description: Spellcheck task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpellcheckTaskRead'
+        "404":
+          description: Referenced stage not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "422":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+      required: [status]
+    HealthDbResponse:
+      allOf:
+        - $ref: '#/components/schemas/HealthResponse'
+        - type: object
+          properties:
+            db:
+              type: string
+              example: ok
+          required: [db]
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+      required: [detail]
+    ValidationError:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+      required: [detail]
+    SearchStageCreate:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        engine:
+          $ref: '#/components/schemas/SearchEngine'
+        query_templates:
+          type: array
+          items:
+            type: string
+        description:
+          type: string
+          nullable: true
+        credentials:
+          type: object
+          additionalProperties: {}
+          nullable: true
+      required:
+        - name
+        - slug
+        - engine
+        - query_templates
+    SearchStageRead:
+      allOf:
+        - $ref: '#/components/schemas/SearchStageCreate'
+        - type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            created_at:
+              type: string
+              format: date-time
+          required: [id, created_at]
+    LlmStageCreate:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        provider:
+          $ref: '#/components/schemas/LlmProvider'
+        model:
+          type: string
+        api_key:
+          type: string
+          nullable: true
+        api_url:
+          type: string
+          nullable: true
+        system_prompt:
+          type: string
+          nullable: true
+        mode:
+          $ref: '#/components/schemas/LlmMode'
+        settings:
+          type: object
+          additionalProperties: {}
+          nullable: true
+      required:
+        - name
+        - slug
+        - provider
+        - model
+    LlmStageRead:
+      allOf:
+        - $ref: '#/components/schemas/LlmStageCreate'
+        - type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            created_at:
+              type: string
+              format: date-time
+          required: [id, created_at]
+    SpellcheckTaskCreate:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 1
+        search_stage:
+          type: string
+          minLength: 1
+        llm_stage:
+          type: string
+          minLength: 1
+      required:
+        - query
+        - search_stage
+        - llm_stage
+    SpellcheckTaskRead:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        trace_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - trace_id
+        - status
+        - created_at
+    SearchEngine:
+      type: string
+      enum: [yandex]
+      example: yandex
+    LlmProvider:
+      type: string
+      enum:
+        - openai
+        - azure_openai
+        - yandex_gpt
+        - custom
+      example: openai
+    LlmMode:
+      type: string
+      enum:
+        - single
+        - label
+      example: single
+    TaskStatus:
+      type: string
+      enum:
+        - pending
+        - searching
+        - parsing
+        - prompting
+        - llm_call
+        - done
+        - failed
+      example: pending
