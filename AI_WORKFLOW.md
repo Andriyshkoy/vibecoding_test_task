@@ -168,10 +168,8 @@
 Затем создай обширный тестовый прогон этой API через postman - создай конфиг, а я его импортирую и протестирую функционал.
 </code></pre>
 <p>Как итог я получил файлы <a href="task3-unknown-language/api/openapi.yaml">openapi.yaml</a> и <a href="task3-unknown-language/api/postman_collection.json">postman_collection.json</a>. Импортировав коллекцию и запустив, я увидел, что что-то идет не так, потому что постоянно летят 500 ответы на запросы.</p>
-<p>В новом чате я пишу агенту</p>
-<details>
-  <summary>Логи первого прогона Postman</summary>
-  <pre><code>При прогоне тестов в postman на всех запросах к базе данных увидел ERR unexpected error error="begin tx: sql: database is closed", и все запросы вернули 500
+<p>В новом чате я пишу агенту:</p>
+<pre><code>При прогоне тестов в postman на всех запросах к базе данных увидел ERR unexpected error error="begin tx: sql: database is closed", и все запросы вернули 500
 
 Sep 21 13:04:35.423 INF http server starting addr=0.0.0.0:8089
 Sep 21 13:04:57.809 INF request completed method=GET path=/healthz request_id=3916041e-71d2-4372-89be-ac1ad112a1c0 status=200 duration=42.064µs
@@ -188,7 +186,7 @@ Sep 21 13:04:59.864 INF request completed method=POST path=/v1/credentials reque
 Sep 21 13:04:59.954 ERR unexpected error error="list credentials: sql: database is closed"
 Sep 21 13:04:59.954 INF request completed method=GET path=/v1/credentials request_id=d37d1bd9-f78c-4feb-8658-59ba079468b6 status=500 duration=45.28µs
 Sep 21 13:05:00.043 ERR unexpected error error="get credential: sql: database is closed"
-Sep 21 13:05:00.043 INF request completed method=GET path=/v1/credentials/00000000-0000-0000-0000-000000000000 request_id=c3ebef21-d24b-4359-8c1a-650dac831109 статус=500 duration=45.016µs
+Sep 21 13:05:00.043 INF request completed method=GET path=/v1/credentials/00000000-0000-0000-0000-000000000000 request_id=c3ebef21-d24b-4359-8c1a-650dac831109 status=500 duration=45.016µs
 Sep 21 13:05:00.134 ERR unexpected error error="begin tx: sql: database is closed"
 Sep 21 13:05:00.134 INF request completed method=PUT path=/v1/credentials/00000000-0000-0000-0000-000000000000 request_id=b957dc23-d498-47c6-a93f-5fcf49befb0f status=500 duration=83.745µs
 Sep 21 13:05:00.223 ERR unexpected error error="begin tx: sql: database is closed"
@@ -209,10 +207,8 @@ Sep 21 13:05:00.772 INF request completed method=GET path=/v1/audit request_id=9
 Посмотри в чем проблема, база данных существует по пути, указанному в .env
 </code></pre>
 </details>
-<p>Он нашел ошибку - соединение с базой не закрывалось после применения миграций, исправил это в коде и я еще раз прогоняю коллекцию. По итогу лишь один запрос выдал ошибку в логах, я все так же пишу агенту</p>
-<details>
-  <summary>Логи повторного прогона</summary>
-  <pre><code>Sep 21 13:49:46.217 ERR unexpected error error="fetch credential version: sql: no rows in result set"
+<p>Он нашел ошибку - соединение с базой не закрывалось после применения миграций, исправил это в коде и я еще раз прогоняю коллекцию. По итогу лишь один запрос выдал ошибку в логах, я все так же пишу агенту:</p>
+<pre><code>Sep 21 13:49:46.217 ERR unexpected error error="fetch credential version: sql: no rows in result set"
 Sep 21 13:49:46.217 INF request completed method=POST path=/v1/credentials/00000000-0000-0000-0000-000000000000:rotate request_id=b1720e08-8a8b-4b18-b2ea-bb0e48bcb5e4 status=500 duration=205.087µs
 
 еще один тест завершился ошибкой
@@ -223,13 +219,5 @@ Sep 21 13:49:46.217 INF request completed method=POST path=/v1/credentials/00000
 <ul>
   <li>Мы имеем готовое приложение с тестовым покрытием и подробной документацией.</li>
   <li>Код остался читаемым после автогенерации: проблемы с подключением к базе и повторным тестированием решены.</li>
-  <li>Подход «сначала план, потом реализация через агента» снова подтвердил эффективность, даже при работе с незнакомым стеком.</li>
-</ul>
-<h3>Артефакты</h3>
-<ul>
-  <li><a href="task3-unknown-language/README.md">task3-unknown-language/README.md</a> — руководство по запуску и отладке.</li>
-  <li><a href="task3-unknown-language/ARCHITECTURE.md">task3-unknown-language/ARCHITECTURE.md</a> — архитектурные решения и диаграммы.</li>
-  <li><a href="task3-unknown-language/SPEC.md">task3-unknown-language/SPEC.md</a> — полное техническое задание.</li>
-  <li><a href="task3-unknown-language/api/openapi.yaml">task3-unknown-language/api/openapi.yaml</a> — спецификация API для валидации контрактов.</li>
-  <li><a href="task3-unknown-language/api/postman_collection.json">task3-unknown-language/api/postman_collection.json</a> — коллекция Postman для регрессионного тестирования.</li>
+  <li>Подход "сначала план, потом реализация через агента" снова подтвердил эффективность, даже при работе с незнакомым стеком.</li>
 </ul>
